@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indian Weather Forecast</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom font for a clean look */
+        body {
+            font-family: 'Inter', sans-serif;
+            /* Using a publicly hosted nature image from Unsplash */
+            background-image: url('https://images.unsplash.com/photo-150185414080-9d099950a720?q=80&w=1920&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed; /* Ensures background stays fixed during scroll */
+            background-color: #ADD8E6; /* Fallback background color */
+        }
+
+        /* Custom scrollbar for the dropdown */
+        select::-webkit-scrollbar {
+            width: 8px;
+        }
+        select::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        select::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        select::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        /* Overlay for readability */
+        .content-overlay {
+            background-color: rgba(255, 255, 255, 0.85); /* Slightly transparent white for content */
+            position: relative; /* Added for absolute positioning of the clock */
+        }
+        /* Table styling */
+        #forecast-table {
+            border-collapse: collapse; /* Make borders collapse for a cleaner look */
+            font-size: 0.8rem; /* Smaller font size for the whole table */
+        }
+        #forecast-table th, #forecast-table td {
+            padding: 0.3rem; /* Further reduced padding */
+            border: 1px solid #e2e8f0; /* Tailwind's border-gray-200 */
+            text-align: center;
+        }
+        #forecast-table th {
+            background-color: #c7e5d2; /* Slightly darker light green for header */
+            font-weight: bold;
+            color: #065f46; /* Darker green for text */
+            font-size: 0.7rem; /* Even smaller font-size for header */
+        }
+        #forecast-table tbody tr:nth-child(odd) {
+            background-color: #f8fafc; /* Tailwind's gray-50 */
+        }
+        #forecast-table tbody tr:hover {
+            background-color: #e0f2fe; /* Lighter blue on hover */
+        }
+
+        /* Tab button styling */
+        .tab-button {
+            padding: 0.6rem 1.2rem; /* Reduced padding */
+            border-radius: 0.5rem 0.5rem 0 0;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease-in-out;
+            background-color: #e0f2fe; /* Light blue */
+            color: #1e40af; /* Dark blue text */
+            border: 1px solid #bfdbfe; /* Light blue border */
+            border-bottom: none;
+            font-size: 0.875rem; /* Reduced font size */
+        }
+        .tab-button.active {
+            background-color: #ffffff; /* White when active */
+            color: #1e40af;
+            border-color: #bfdbfe;
+            border-bottom: 1px solid #ffffff; /* Hide bottom border to merge with content */
+            z-index: 10; /* Bring active tab to front */
+            position: relative;
+        }
+        .tab-button:not(.active):hover {
+            background-color: #dbeafe; /* Lighter blue on hover */
+        }
+        .tab-content {
+            border: 1px solid #bfdbfe;
+            border-top: none;
+            border-radius: 0 0 0.5rem 0.5rem;
+            padding: 1.5rem;
+            background-color: #ffffff;
+        }
+
+        /* Calendar specific styling */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 1px; /* Reduced gap */
+            text-align: center;
+        }
+        .calendar-header, .calendar-day-name, .calendar-date {
+            padding: 0.3rem; /* Reduced padding */
+            border-radius: 0.25rem;
+        }
+        .calendar-header {
+            grid-column: 1 / -1;
+            font-size: 1.25rem; /* Reduced font size */
+            font-weight: bold;
+            background-color: #e0f2fe;
+            color: #1e40af;
+            margin-bottom: 0.3rem; /* Reduced margin */
+        }
+        .calendar-day-name {
+            background-color: #bfdbfe;
+            font-weight: 600;
+            color: #1e40af;
+            font-size: 0.75rem; /* Reduced font size */
+        }
+        .calendar-date {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            font-size: 0.75rem; /* Reduced font size */
+        }
+        .calendar-date.current-day {
+            background-color: #93c5fd; /* blue-300 */
+            color: white;
+            font-weight: bold;
+        }
+        .calendar-date.empty {
+            background-color: #f0f4f8; /* gray-100 */
+            visibility: hidden; /* Hide empty cells */
+        }
+        .year-calendar-month {
+            border: 1px solid #e2e8f0;
+            border-radius: 0.5rem;
+            padding: 0.5rem; /* Reduced padding */
+            background-color: #f8fafc;
+            text-align: center;
+        }
+        .year-calendar-month h4 {
+            font-weight: bold;
+            margin-bottom: 0.3rem; /* Reduced margin */
+            color: #1e40af;
+            font-size: 1rem; /* Reduced font size */
+        }
+        .year-calendar-month .calendar-grid {
+            font-size: 0.65rem; /* Further reduced font size */
+            gap: 0.5px; /* Further reduced gap */
+        }
+        .year-calendar-month .calendar-day-name {
+            padding: 0.1rem; /* Further reduced padding */
+            font-size: 0.55rem; /* Further reduced font size */
+        }
+        .year-calendar-month .calendar-date {
+            padding: 0.1rem; /* Further reduced padding */
+            font-size: 0.6rem; /* Further reduced font size */
+        }
+
+        /* Calculator specific styling */
+        .calculator-section {
+            background-color: #f0f9ff; /* blue-50 */
+            padding: 0.8rem; /* Reduced padding */
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 0.8rem; /* Reduced margin */
+            border: 1px solid #bfdbfe;
+        }
+        .calculator-section h3 {
+            font-size: 1.3rem; /* Reduced font size */
+            font-weight: bold;
+            color: #1e40af;
+            margin-bottom: 0.6rem; /* Reduced margin */
+        }
+        .calculator-input-group {
+            margin-bottom: 0.6rem; /* Reduced margin */
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .calculator-input-group label {
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 0.2rem; /* Reduced margin */
+            font-size: 0.8rem; /* Reduced font size */
+        }
+        .calculator-input-group input[type="date"],
+        .calculator-input-group input[type="number"],
+        .calculator-input-group select {
+            width: 100%; /* Default to 100% for inputs */
+            padding: 0.4rem; /* Reduced padding */
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            font-size: 0.8rem; /* Reduced font size */
+        }
+        /* Specific adjustment for select elements to fit content */
+        #timeZoneSelect, #fromCurrency, #toCurrency {
+            width: auto;
+            max-width: fit-content;
+        }
+
+        .calculator-button {
+            background-color: #3b82f6; /* blue-500 */
+            color: white;
+            padding: 0.5rem 1rem; /* Reduced padding */
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out;
+            font-size: 0.8rem; /* Reduced font size */
+        }
+        .calculator-button:hover {
+            background-color: #2563eb; /* blue-600 */
+        }
+        .calculator-result {
+            margin-top: 0.6rem; /* Reduced margin */
+            font-size: 0.9rem; /* Reduced font size */
+            font-weight: 600;
+            color: #10b981; /* green-500 */
+            background-color: #ecfdf5; /* green-50 */
+            padding: 0.5rem; /* Reduced padding */
+            border-radius: 0.5rem;
+            border: 1px solid #a7f3d0; /* green-200 */
+        }
+
+        /* Analog Clock Styling */
+        #current-city-analog-clock {
+            width: 100px; /* Reduced size to 100px */
+            height: 100px; /* Reduced size to 100px */
+            border-radius: 50%;
+            margin-bottom: 0.25rem; /* Reduced space between analog and digital clock */
+        }
+
+        /* New styling for the clock container */
+        .clock-container {
+            position: absolute;
+            top: 1rem; /* Adjust as needed */
+            right: 1rem; /* Adjust as needed */
+            z-index: 20; /* Ensure it's above other content */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #digital-ist-time {
+            font-size: 0.875rem; /* Reduced font size to text-sm */
+            font-weight: bold;
+            color: navy; /* Changed to navy blue */
+            margin-top: 0.5rem;
+        }
+
+        /* Adjusted font sizes for weather details to fit smaller pane */
+        #weather-details #city-name {
+            font-size: 1.25rem; /* text-xl */
+            margin-bottom: 0.5rem;
+        }
+        #weather-details #current-date-time {
+            font-size: 0.75rem; /* text-xs */
+            margin-bottom: 0.75rem;
+        }
+        #weather-details #weather-icon {
+            font-size: 2.5rem; /* Increased from 1.75rem to 2.5rem */
+            margin-right: 0.5rem;
+        }
+        #weather-details #temperature {
+            font-size: 2rem; /* Increased from 1rem to 2rem */
+        }
+        #weather-details #description {
+            font-size: 0.875rem; /* text-sm */
+            margin-right: 0;
+        }
+        #weather-details .grid {
+            gap: 0.5rem; /* Reduced gap */
+            font-size: 0.75rem; /* text-xs */
+        }
+
+        /* Reduced size for city-select dropdown */
+        #city-select {
+            width: 180px; /* Reduced width */
+            padding: 0.5rem 1rem; /* Reduced padding */
+            font-size: 0.875rem; /* Smaller font size */
+        }
+        /* Adjust dropdown arrow position for smaller size */
+        .relative.max-w-xs .pointer-events-none {
+            right: 0.5rem; /* Adjust arrow position */
+            font-size: 0.875rem; /* Smaller arrow icon */
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div class="content-overlay p-8 rounded-2xl shadow-2xl max-w-6xl w-full text-center transform transition-all duration-300 hover:scale-105">
+        <h1 class="text-4xl font-extrabold text-gray-800 mb-6">
+            Indian Weather Forecast
+        </h1>
+
+        <!-- Analog Clock Container -->
+        <div class="clock-container">
+            <canvas id="current-city-analog-clock" width="100" height="100" class="rounded-full"></canvas>
+            <div id="digital-ist-time" class="text-lg font-bold text-blue-700"></div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="flex justify-center mb-4">
+            <button class="tab-button active" onclick="openTab('weather', event)">Weather</button>
+            <button class="tab-button" onclick="openTab('calendar', event)">Calendar</button>
+            <button class="tab-button" onclick="openTab('calculators', event)">Calculators</button>
+            <button class="tab-button" onclick="openTab('time-zone', event)">Time Zone</button>
+        </div>
+
+        <!-- Tab Content -->
+        <div id="weather" class="tab-content">
+            <!-- This new div will contain the city selection and weather details, aligned horizontally on larger screens -->
+            <div class="mb-8 flex flex-col md:flex-row md:justify-between items-center md:items-start space-y-8 md:space-y-0 md:space-x-8">
+                <!-- City Selection Pane -->
+                <div class="flex items-center mt-8 space-x-2">
+                    <label for="city-select" class="block text-gray-700 text-lg font-semibold">
+                        Select a City:
+                    </label>
+                    <div class="relative max-w-xs">
+                        <select id="city-select"
+                                class="block px-5 py-3 text-xl text-gray-900 bg-gray-50 border border-gray-300 rounded-xl shadow-sm
+                                       focus:ring-blue-500 focus:border-blue-500 appearance-none pr-10 cursor-pointer
+                                       transition-all duration-200 ease-in-out hover:border-blue-400">
+                            <!-- Options will be populated by JavaScript -->
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-700">
+                            <svg class="fill-current h-6 w-6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                                <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 6.757 7.586 5.343 9z"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loading Message (positioned here) -->
+                <p id="loading-message" class="text-blue-600 text-lg font-medium">Loading weather data...</p>
+
+                <!-- Weather Details Pane -->
+                <div id="weather-details" class="hidden bg-white p-4 rounded-xl shadow-md border border-gray-200 md:w-1/2 md:ml-auto">
+                    <h2 id="city-name" class="text-xl font-bold text-blue-700 mb-1"></h2>
+                    <p id="current-date-time" class="text-xs text-gray-600 mb-2"></p>
+                    <div class="flex items-center justify-center mb-2">
+                        <span id="weather-icon" class="text-4xl mr-1"></span>
+                        <span id="temperature" class="text-2xl font-extrabold text-blue-800"></span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1 text-center text-gray-600 text-xs">
+                        <p><strong>Description:</strong> <span id="description"></span></p>
+                        <p><strong>Humidity:</strong> <span id="humidity"></span></p>
+                        <p><strong>Wind:</strong> <span id="wind-speed"></span></p>
+                        <p><strong>Day:</strong> <span id="is-day"></span></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weekly Forecast Display -->
+            <div id="weekly-forecast-display" class="bg-blue-50 p-6 rounded-xl shadow-inner border border-blue-200 hidden max-w-3xl mx-auto">
+                <h2 class="text-3xl font-bold text-blue-700 mb-4">7-Day Forecast</h2>
+                <div class="overflow-x-auto">
+                    <table id="forecast-table" class="min-w-full bg-white rounded-lg shadow-md">
+                        <thead>
+                            <tr>
+                                <th rowspan="2">Day</th>
+                                <th colspan="2">Conditions</th>
+                                <th colspan="3">Comfort</th>
+                                <th colspan="2">Precipitation</th>
+                                <th colspan="3">Sun</th>
+                            </tr>
+                            <tr>
+                                <th>Temp</th>
+                                <th>Weather</th>
+                                <th>Feels Like</th>
+                                <th>Wind</th>
+                                <th>Humidity</th>
+                                <th>Chance</th>
+                                <th>Amount</th>
+                                <th>UV</th>
+                                <th>Sunrise</th>
+                                <th>Sunset</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Forecast rows will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="calendar" class="tab-content hidden">
+            <h2 class="text-3xl font-bold text-gray-700 mb-4">Calendar</h2>
+
+            <!-- Monthly Calendar Section -->
+            <div class="mb-4 p-3 bg-blue-50 rounded-xl shadow-inner border border-blue-200">
+                <div class="flex justify-between items-center mb-3">
+                    <button id="prevMonth" class="px-3 py-1 rounded-md bg-blue-200 hover:bg-blue-300 text-blue-800 font-semibold text-sm">&lt; Prev</button>
+                    <h3 id="currentMonthYear" class="text-xl font-bold text-blue-700"></h3>
+                    <button id="nextMonth" class="px-3 py-1 rounded-md bg-blue-200 hover:bg-blue-300 text-blue-800 font-semibold text-sm">Next &gt;</button>
+                </div>
+                <div id="monthly-calendar-grid" class="calendar-grid">
+                    <!-- Monthly calendar will be generated here -->
+                </div>
+            </div>
+
+            <!-- Yearly Calendar Section -->
+            <div class="p-3 bg-blue-50 rounded-xl shadow-inner border border-blue-200">
+                <div class="flex justify-between items-center mb-3">
+                    <button id="prevYear" class="px-3 py-1 rounded-md bg-blue-200 hover:bg-blue-300 text-blue-800 font-semibold text-sm">&lt; Prev Year</button>
+                    <h3 id="currentYear" class="text-xl font-bold text-blue-700"></h3>
+                    <button id="nextYear" class="px-3 py-1 rounded-md bg-blue-200 hover:bg-blue-300 text-blue-800 font-semibold text-sm">Next Year &gt;</button>
+                </div>
+                <div id="yearly-calendar-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <!-- Yearly calendar will be generated here -->
+                </div>
+            </div>
+        </div>
+
+        <div id="calculators" class="tab-content">
+            <h2 class="text-3xl font-bold text-gray-700 mb-4">Calculators</h2>
+
+            <!-- Add Days to Date Calculator -->
+            <div class="calculator-section">
+                <h3>Add Days to Date</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="calculator-input-group">
+                        <label for="baseDate">Base Date:</label>
+                        <input type="date" id="baseDate" class="w-full">
+                    </div>
+                    <div class="calculator-input-group">
+                        <label for="daysToAdd">Days to Add:</label>
+                        <input type="number" id="daysToAdd" value="0" class="w-full">
+                    </div>
+                </div>
+                <button class="calculator-button mt-3" onclick="addDaysToDate()">Calculate New Date</button>
+                <div id="addDaysResult" class="calculator-result mt-3 hidden"></div>
+            </div>
+
+            <!-- Date to Date Duration Calculator -->
+            <div class="calculator-section">
+                <h3>Date Duration Calculator</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="calculator-input-group">
+                        <label for="startDate">Start Date:</label>
+                        <input type="date" id="startDate" class="w-full">
+                    </div>
+                    <div class="calculator-input-group">
+                        <label for="endDate">End Date:</label>
+                        <input type="date" id="endDate" class="w-full">
+                    </div>
+                </div>
+                <button class="calculator-button mt-3" onclick="calculateDateDuration()">Calculate Duration</button>
+                <div id="dateDurationResult" class="calculator-result mt-3 hidden"></div>
+            </div>
+
+            <!-- Age Calculator -->
+            <div class="calculator-section">
+                <h3>Age Calculator</h3>
+                <div class="calculator-input-group">
+                    <label for="birthDate">Your Birth Date:</label>
+                    <input type="date" id="birthDate" class="w-full">
+                </div>
+                <button class="calculator-button mt-3" onclick="calculateAge()">Calculate Age</button>
+                <div id="ageResult" class="calculator-result mt-3 hidden"></div>
+            </div>
+
+            <!-- Unit Converters -->
+            <div class="calculator-section">
+                <h3>Unit Converters</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="calculator-input-group">
+                        <label for="cmInput">Centimeters (cm):</label>
+                        <input type="number" id="cmInput" placeholder="Enter CM" class="w-full">
+                    </div>
+                    <div class="flex flex-col justify-end">
+                        <button class="calculator-button mb-2" onclick="convertCmToInches()">Convert to Inches</button>
+                        <button class="calculator-button" onclick="convertCmToFeet()">Convert to Feet</button>
+                    </div>
+                </div>
+                <div id="cmConversionResult" class="calculator-result mt-3 hidden"></div>
+            </div>
+
+            <!-- Currency Converter -->
+            <div class="calculator-section">
+                <h3>Currency Converter</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="calculator-input-group">
+                        <label for="currencyAmount">Amount:</label>
+                        <input type="number" id="currencyAmount" placeholder="Enter amount" value="1" class="w-full">
+                    </div>
+                    <div class="calculator-input-group">
+                        <label for="fromCurrency">From:</label>
+                        <select id="fromCurrency" class="w-full">
+                            <option value="AUD">AUD - Australian Dollar</option>
+                            <option value="BGN">BGN - Bulgarian Lev</option>
+                            <option value="BRL">BRL - Brazilian Real</option>
+                            <option value="CAD">CAD - Canadian Dollar</option>
+                            <option value="CHF">CHF - Swiss Franc</option>
+                            <option value="CNY">CNY - Chinese Yuan</option>
+                            <option value="CZK">CZK - Czech Koruna</option>
+                            <option value="DKK">DKK - Danish Krone</option>
+                            <option value="EUR">EUR - Euro</option>
+                            <option value="GBP">GBP - British Pound</option>
+                            <option value="HKD">HKD - Hong Kong Dollar</option>
+                            <option value="HRK">HRK - Croatian Kuna</option>
+                            <option value="HUF">HUF - Hungarian Forint</option>
+                            <option value="IDR">IDR - Indonesian Rupiah</option>
+                            <option value="ILS">ILS - Israeli New Shekel</option>
+                            <option value="INR" selected>INR - Indian Rupee</option>
+                            <option value="ISK">ISK - Icelandic Króna</option>
+                            <option value="JPY">JPY - Japanese Yen</option>
+                            <option value="KRW">KRW - South Korean Won</option>
+                            <option value="MXN">MXN - Mexican Peso</option>
+                            <option value="MYR">MYR - Malaysian Ringgit</option>
+                            <option value="NOK">NOK - Norwegian Krone</option>
+                            <option value="NZD">NZD - New Zealand Dollar</option>
+                            <option value="PHP">PHP - Philippine Peso</option>
+                            <option value="PLN">PLN - Polish Złoty</option>
+                            <option value="RON">RON - Romanian Leu</option>
+                            <option value="RUB">RUB - Russian Ruble</option>
+                            <option value="SEK">SEK - Swedish Krona</option>
+                            <option value="SGD">SGD - Singapore Dollar</option>
+                            <option value="THB">THB - Thai Baht</option>
+                            <option value="TRY">TRY - Turkish Lira</option>
+                            <option value="USD">USD - US Dollar</option>
+                            <option value="ZAR">ZAR - South African Rand</option>
+                        </select>
+                    </div>
+                    <div class="calculator-input-group">
+                        <label for="toCurrency">To:</label>
+                        <select id="toCurrency" class="w-full">
+                            <option value="AUD">AUD - Australian Dollar</option>
+                            <option value="BGN">BGN - Bulgarian Lev</option>
+                            <option value="BRL">BRL - Brazilian Real</option>
+                            <option value="CAD">CAD - Canadian Dollar</option>
+                            <option value="CHF">CHF - Swiss Franc</option>
+                            <option value="CNY">CNY - Chinese Yuan</option>
+                            <option value="CZK">CZK - Czech Koruna</option>
+                            <option value="DKK">DKK - Danish Krone</option>
+                            <option value="EUR" selected>EUR - Euro</option>
+                            <option value="GBP">GBP - British Pound</option>
+                            <option value="HKD">HKD - Hong Kong Dollar</option>
+                            <option value="HRK">HRK - Croatian Kuna</option>
+                            <option value="HUF">HUF - Hungarian Forint</option>
+                            <option value="IDR">IDR - Indonesian Rupiah</option>
+                            <option value="ILS">ILS - Israeli New Shekel</option>
+                            <option value="INR">INR - Indian Rupee</option>
+                            <option value="ISK">ISK - Icelandic Króna</option>
+                            <option value="JPY">JPY - Japanese Yen</option>
+                            <option value="KRW">KRW - South Korean Won</option>
+                            <option value="MXN">MXN - Mexican Peso</option>
+                            <option value="MYR">MYR - Malaysian Ringgit</option>
+                            <option value="NOK">NOK - Norwegian Krone</option>
+                            <option value="NZD">NZD - New Zealand Dollar</option>
+                            <option value="PHP">PHP - Philippine Peso</option>
+                            <option value="PLN">PLN - Polish Złoty</option>
+                            <option value="RON">RON - Romanian Leu</option>
+                            <option value="RUB">RUB - Russian Ruble</option>
+                            <option value="SEK">SEK - Swedish Krona</option>
+                            <option value="SGD">SGD - Singapore Dollar</option>
+                            <option value="THB">THB - Thai Baht</option>
+                            <option value="TRY">TRY - Turkish Lira</option>
+                            <option value="USD">USD - US Dollar</option>
+                            <option value="ZAR">ZAR - South African Rand</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="calculator-button mt-3" onclick="convertCurrency()">Convert Currency</button>
+                <div id="currencyResult" class="calculator-result mt-3 hidden"></div>
+            </div>
+        </div>
+
+        <div id="time-zone" class="tab-content hidden">
+            <h2 class="text-3xl font-bold text-gray-700 mb-4">Time Zone</h2>
+            <div class="time-zone-section calculator-section">
+                <h3>Current Time by Time Zone</h3>
+                <div class="calculator-input-group">
+                    <label for="timeZoneSelect">Select Time Zone:</label>
+                    <select id="timeZoneSelect">
+                        <option value="America/New_York">America/New_York (Eastern Time)</option>
+                        <option value="America/Los_Angeles">America/Los_Angeles (Pacific Time)</option>
+                        <option value="Europe/London">Europe/London (GMT/BST)</option>
+                        <option value="Europe/Paris">Europe/Paris (CET/CEST)</option>
+                        <option value="Asia/Kolkata" selected>Asia/Kolkata (Indian Standard Time)</option>
+                        <option value="Asia/Tokyo">Asia/Tokyo (Japan Standard Time)</option>
+                        <option value="Australia/Sydney">Australia/Sydney (Australian Eastern Time)</option>
+                        <option value="Africa/Cairo">Africa/Cairo (Eastern European Time)</option>
+                        <option value="Asia/Dubai">Asia/Dubai (Gulf Standard Time)</option>
+                        <option value="Pacific/Auckland">Pacific/Auckland (New Zealand Standard Time)</option>
+                    </select>
+                </div>
+                <div id="timeZoneClock" class="calculator-result text-2xl font-extrabold text-blue-800 hidden">
+                    <!-- Real-time clock will be displayed here -->
+                </div>
+            </div>
+
+            <!-- Time Zone Converter Section -->
+            <div class="time-zone-section calculator-section mt-6">
+                <h3>Time Zone Converter</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="calculator-input-group">
+                        <label for="sourceDateTime">Date & Time:</label>
+                        <input type="datetime-local" id="sourceDateTime" class="w-full">
+                    </div>
+                    <div class="calculator-input-group">
+                        <label for="fromTimeZone">From Time Zone:</label>
+                        <select id="fromTimeZone">
+                            <option value="America/New_York">America/New_York (Eastern Time)</option>
+                            <option value="America/Los_Angeles">America/Los_Angeles (Pacific Time)</option>
+                            <option value="Europe/London">Europe/London (GMT/BST)</option>
+                            <option value="Europe/Paris">Europe/Paris (CET/CEST)</option>
+                            <option value="Asia/Kolkata" selected>Asia/Kolkata (Indian Standard Time)</option>
+                            <option value="Asia/Tokyo">Asia/Tokyo (Japan Standard Time)</option>
+                            <option value="Australia/Sydney">Australia/Sydney (Australian Eastern Time)</option>
+                            <option value="Africa/Cairo">Africa/Cairo (Eastern European Time)</option>
+                            <option value="Asia/Dubai">Asia/Dubai (Gulf Standard Time)</option>
+                            <option value="Pacific/Auckland">Pacific/Auckland (New Zealand Standard Time)</option>
+                        </select>
+                    </div>
+                    <div class="calculator-input-group">
+                        <label for="toTimeZone">To Time Zone:</label>
+                        <select id="toTimeZone">
+                            <option value="America/New_York">America/New_York (Eastern Time)</option>
+                            <option value="America/Los_Angeles">America/Los_Angeles (Pacific Time)</option>
+                            <option value="Europe/London">Europe/London (GMT/BST)</option>
+                            <option value="Europe/Paris">Europe/Paris (CET/CEST)</option>
+                            <option value="Asia/Kolkata">Asia/Kolkata (Indian Standard Time)</option>
+                            <option value="Asia/Tokyo" selected>Asia/Tokyo (Japan Standard Time)</option>
+                            <option value="Australia/Sydney">Australia/Sydney (Australian Eastern Time)</option>
+                            <option value="Africa/Cairo">Africa/Cairo (Eastern European Time)</option>
+                            <option value="Asia/Dubai">Asia/Dubai (Gulf Standard Time)</option>
+                            <option value="Pacific/Auckland">Pacific/Auckland (New Zealand Standard Time)</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="calculator-button mt-3" onclick="convertTimeZone()">Convert Time</button>
+                <div id="timeZoneConversionResult" class="calculator-result mt-3 hidden"></div>
+            </div>
+        </div>
+
+        <!-- Report Ran Time Display -->
+        <div id="report-ran-time" class="absolute bottom-4 left-4 text-xs text-gray-500"></div>
+    </div>
+
+    <script>
+        // Define an array of major Indian cities with their coordinates
+        const indianCities = [
+            { name: "Mumbai", latitude: 19.0760, longitude: 72.8777 },
+            { name: "Delhi", latitude: 28.7041, longitude: 77.1025 },
+            { name: "Bengaluru", latitude: 12.9716, longitude: 77.5946 },
+            { name: "Chennai", latitude: 13.0827, longitude: 80.2707 },
+            { name: "Kolkata", latitude: 22.5726, longitude: 88.3639 },
+            { name: "Hyderabad", latitude: 17.3850, longitude: 78.4867 },
+            { name: "Ahmedabad", latitude: 23.0225, longitude: 72.5714 },
+            { name: "Pune", latitude: 18.5204, longitude: 73.8567 },
+            { name: "Jaipur", latitude: 26.9124, longitude: 75.7873 },
+            { name: "Lucknow", latitude: 26.8467, longitude: 80.9462 },
+            { name: "Thiruvananthapuram", latitude: 8.5241, longitude: 76.9366 },
+            { name: "Bhopal", latitude: 23.2599, longitude: 77.4126 },
+            { name: "Chandigarh", latitude: 30.7333, longitude: 76.7794 },
+            { name: "Goa", latitude: 15.2993, longitude: 74.1240 },
+            { name: "Srinagar", latitude: 34.0837, longitude: 74.7973 },
+            { name: "Surat", latitude: 21.1702, longitude: 72.8311 },
+            { name: "Kanpur", latitude: 26.4499, longitude: 80.3319 },
+            { name: "Visakhapatnam", latitude: 17.6868, longitude: 83.2185 },
+            { name: "Indore", latitude: 22.7196, longitude: 75.8577 },
+            { name: "Patna", latitude: 25.5941, longitude: 85.1376 },
+            { name: "Nagpur", latitude: 21.1458, longitude: 79.0882 },
+            { name: "Coimbatore", latitude: 11.0168, longitude: 76.9558 },
+            { name: "Kochi", latitude: 9.9312, longitude: 76.2673 }
+        ];
+
+        // Get references to HTML elements
+        const citySelect = document.getElementById('city-select');
+        const loadingMessage = document.getElementById('loading-message');
+        const weatherDetails = document.getElementById('weather-details');
+        const weeklyForecastDisplay = document.getElementById('weekly-forecast-display');
+        const forecastTableBody = document.querySelector('#forecast-table tbody'); // Get tbody for forecast table
+        const cityNameElement = document.getElementById('city-name');
+        const currentDateTimeElement = document.getElementById('current-date-time');
+        const weatherIconElement = document.getElementById('weather-icon');
+        const temperatureElement = document.getElementById('temperature');
+        const descriptionElement = document.getElementById('description');
+        const humidityElement = document.getElementById('humidity');
+        const windSpeedElement = document.getElementById('wind-speed');
+        const isDayElement = document.getElementById('is-day');
+        const digitalISTTimeElement = document.getElementById('digital-ist-time'); // New digital IST time element
+        const reportRanTimeElement = document.getElementById('report-ran-time'); // New report ran time element
+
+        // Analog Clock elements
+        const currentCityAnalogClockCanvas = document.getElementById('current-city-analog-clock');
+        const ctx = currentCityAnalogClockCanvas.getContext('2d');
+        const radius = currentCityAnalogClockCanvas.width / 2;
+        ctx.translate(radius, radius); // Move origin to center of the canvas
+
+        // Calendar elements
+        const currentMonthYearElement = document.getElementById('currentMonthYear');
+        const monthlyCalendarGrid = document.getElementById('monthly-calendar-grid');
+        const prevMonthBtn = document.getElementById('prevMonth');
+        const nextMonthBtn = document.getElementById('nextMonth');
+
+        const currentYearElement = document.getElementById('currentYear');
+        const yearlyCalendarGrid = document.getElementById('yearly-calendar-grid');
+        const prevYearBtn = document.getElementById('prevYear');
+        const nextYearBtn = document.getElementById('nextYear');
+
+        let currentCalendarDate = new Date(); // For monthly calendar
+        let currentCalendarYear = new Date().getFullYear(); // For yearly calendar
+
+        // Time Zone elements
+        const timeZoneSelect = document.getElementById('timeZoneSelect');
+        const timeZoneClock = document.getElementById('timeZoneClock');
+        let timeZoneInterval; // To store the interval ID for clearing
+        let currentCityClockInterval; // To store the interval ID for the current city clock (for analog clock)
+
+        /**
+         * Maps Open-Meteo weather codes to human-readable descriptions and emojis.
+         * @param {number} code - The weather code from Open-Meteo API.
+         * @returns {object} An object containing description and emoji.
+         */
+        function getWeatherDescriptionAndIcon(code) {
+            switch (code) {
+                case 0: return { description: "Clear sky", icon: "☀️" };
+                case 1: return { description: "Mainly clear", icon: "🌤️" };
+                case 2: return { description: "Partly cloudy", icon: "⛅" };
+                case 3: return { description: "Overcast", icon: "☁️" };
+                case 45: return { description: "Fog", icon: "🌫️" };
+                case 48: return { description: "Depositing rime fog", icon: "🌫️" };
+                case 51: return { description: "Drizzle: Light", icon: "🌧️" };
+                case 53: return { description: "Drizzle: Moderate", icon: "🌧️" };
+                case 55: return { description: "Drizzle: Dense", icon: "🌧️" };
+                case 56: return { description: "Freezing Drizzle: Light", icon: "🌧️" };
+                case 57: return { description: "Freezing Drizzle: Dense", icon: "🌧️" };
+                case 61: return { description: "Rain: Slight", icon: "☔" };
+                case 63: return { description: "Rain: Moderate", icon: "☔" };
+                case 65: return { description: "Rain: Heavy", icon: "☔" };
+                case 66: return { description: "Freezing Rain: Light", icon: "🧊☔" };
+                case 67: return { description: "Freezing Rain: Heavy", icon: "🧊☔" };
+                case 71: return { description: "Snow fall: Slight", icon: "🌨️" };
+                case 73: return { description: "Snow fall: Moderate", icon: "🌨️" };
+                case 75: return { description: "Snow fall: Heavy", icon: "🌨️" };
+                case 77: return { description: "Snow grains", icon: "❄️" };
+                case 80: return { description: "Rain showers: Slight", icon: "🌦️" };
+                case 81: return { description: "Rain showers: Moderate", icon: "🌦️" };
+                case 82: return { description: "Rain showers: Violent", icon: "⛈️" };
+                case 85: return { description: "Snow showers: Slight", icon: "🌨️" };
+                case 86: return { description: "Snow showers: Heavy", icon: "🌨️" };
+                case 95: return { description: "Thunderstorm: Slight or moderate", icon: "⚡" };
+                case 96: return { description: "Thunderstorm with slight hail", icon: "⛈️" };
+                case 99: return { description: "Thunderstorm with heavy hail", icon: "⛈️" };
+                default: return { description: "N/A", icon: "❓" };
+            }
+        }
+
+        /**
+         * Fetches weather data for a given city and updates the UI.
+         * @param {string} cityName - The name of the city.
+         * @param {number} latitude - The latitude of the city.
+         * @param {number} longitude - The longitude of the city.
+         */
+        async function updateWeather(cityName, latitude, longitude) {
+            loadingMessage.classList.remove('hidden');
+            weatherDetails.classList.add('hidden');
+            weeklyForecastDisplay.classList.add('hidden'); // Hide forecast while loading
+
+            try {
+                // Open-Meteo API URL - now includes daily forecast parameters for wind, sunrise, sunset, apparent temperature, mean humidity, precipitation probability, and UV index
+                const apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,sunrise,sunset,apparent_temperature_max,apparent_temperature_min,relative_humidity_2m_mean,precipitation_probability_max,uv_index_max&forecast_days=7`;
+
+                const response = await fetch(apiUrl);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const data = await response.json();
+
+                // --- Update Current Weather ---
+                const currentWeather = data.current_weather;
+                if (currentWeather) {
+                    const temperature = currentWeather.temperature;
+                    const windspeed = currentWeather.windspeed;
+                    const weathercode = currentWeather.weathercode;
+                    const isDay = currentWeather.is_day === 1 ? "Yes" : "No";
+
+                    const { description, icon } = getWeatherDescriptionAndIcon(weathercode);
+
+                    cityNameElement.textContent = cityName;
+                    weatherIconElement.textContent = icon;
+                    temperatureElement.textContent = `${temperature}°C`;
+                    descriptionElement.textContent = description;
+                    windSpeedElement.textContent = `${windspeed} km/h`;
+                    isDayElement.textContent = isDay;
+
+                    // Get and display current date and time
+                    const now = new Date();
+                    const optionsDateTime = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true };
+                    const formattedDateTime = now.toLocaleDateString('en-US', optionsDateTime);
+                    currentDateTimeElement.textContent = `${formattedDateTime}`;
+
+                    // Update current humidity from the daily forecast for the current day
+                    if (data.daily && data.daily.relative_humidity_2m_mean && data.daily.relative_humidity_2m_mean.length > 0) {
+                        humidityElement.textContent = `${data.daily.relative_humidity_2m_mean[0]}%`;
+                    } else {
+                        humidityElement.textContent = "N/A"; // Fallback if data is missing
+                    }
+
+                    weatherDetails.classList.remove('hidden');
+                    startCurrentCityAnalogClock(); // Start the analog clock
+                } else {
+                    weatherDetails.classList.add('hidden');
+                    console.warn("No current weather data available.");
+                }
+
+                // --- Update Weekly Forecast ---
+                const dailyForecast = data.daily;
+                if (dailyForecast && dailyForecast.time && dailyForecast.time.length > 0) {
+                    forecastTableBody.innerHTML = ''; // Clear previous forecast rows
+
+                    for (let i = 0; i < dailyForecast.time.length; i++) {
+                        const date = new Date(dailyForecast.time[i]);
+                        const dayOfWeek = date.toLocaleDateString('en-US', { weekday: 'short' });
+                        const formattedDateShort = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                        const maxTemp = dailyForecast.temperature_2m_max[i];
+                        const minTemp = dailyForecast.temperature_2m_min[i];
+                        const apparentTempMax = dailyForecast.apparent_temperature_max[i];
+                        const apparentTempMin = dailyForecast.apparent_temperature_min[i];
+                        const meanHumidity = dailyForecast.relative_humidity_2m_mean[i];
+                        const precipitationSum = dailyForecast.precipitation_sum[i];
+                        const precipitationProbability = dailyForecast.precipitation_probability_max[i];
+                        const uvIndexMax = dailyForecast.uv_index_max[i];
+                        const windSpeedMax = dailyForecast.wind_speed_10m_max[i];
+                        const sunriseTime = dailyForecast.sunrise[i] ? new Date(dailyForecast.sunrise[i]).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : 'N/A';
+                        const sunsetTime = dailyForecast.sunset[i] ? new Date(dailyForecast.sunset[i]).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : 'N/A';
+                        const code = dailyForecast.weathercode[i];
+                        const { description: forecastDesc, icon: forecastIcon } = getWeatherDescriptionAndIcon(code);
+
+                        let tempCellContent = `${minTemp}°C / ${maxTemp}°C`;
+                        // For the current day (first entry), add the current temperature
+                        if (i === 0 && currentWeather && currentWeather.temperature !== undefined) {
+                            tempCellContent = `Current: ${currentWeather.temperature}°C<br>${tempCellContent}`;
+                        }
+
+                        const row = `
+                            <tr>
+                                <td class="font-semibold">${dayOfWeek}<br><span class="text-xs text-gray-500">${formattedDateShort}</span></td>
+                                <td>${tempCellContent}</td>
+                                <td class="flex flex-col items-center">
+                                    <span class="text-2xl">${forecastIcon}</span>
+                                    <span class="text-sm">${forecastDesc}</span>
+                                </td>
+                                <td>${apparentTempMin}°C / ${apparentTempMin}°C</td>
+                                <td>${windSpeedMax} km/h</td>
+                                <td>${meanHumidity}%</td>
+                                <td>${precipitationProbability}%</td>
+                                <td>${precipitationSum} mm</td>
+                                <td>${uvIndexMax !== null ? uvIndexMax : 'N/A'}</td>
+                                <td>${sunriseTime}</td>
+                                <td>${sunsetTime}</td>
+                            </tr>
+                        `;
+                        forecastTableBody.insertAdjacentHTML('beforeend', row);
+                    }
+                    weeklyForecastDisplay.classList.remove('hidden');
+                } else {
+                    weeklyForecastDisplay.classList.add('hidden');
+                    console.warn("No daily forecast data available.");
+                }
+
+                loadingMessage.classList.add('hidden');
+
+            } catch (error) {
+                console.error("Error fetching weather data:", error);
+                loadingMessage.textContent = `Failed to load weather: ${error.message}. Please try again.`;
+                loadingMessage.classList.remove('hidden');
+                weatherDetails.classList.add('hidden');
+                weeklyForecastDisplay.classList.add('hidden');
+            } finally {
+                updateReportRanTime(); // Update timestamp after weather data is processed
+            }
+        }
+
+        // --- Analog Clock Functions ---
+        function drawClock() {
+            ctx.clearRect(-radius, -radius, currentCityAnalogClockCanvas.width, currentCityAnalogClockCanvas.height); // Clear canvas
+
+            // Draw clock face
+            ctx.beginPath();
+            ctx.arc(0, 0, radius - 5, 0, 2 * Math.PI);
+            ctx.fillStyle = '#FDFDED'; // Light cream for the dial
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#cccccc'; // Lighter border
+            ctx.stroke();
+
+            // Add a subtle radial gradient for depth
+            const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+            gradient.addColorStop(0, '#ffffff'); // White center
+            gradient.addColorStop(0.8, '#e0e0e0'); // Light grey outer
+            gradient.addColorStop(1, '#c0c0c0'); // Slightly darker for bezel effect
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            // Outer ring/bezel
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, 2 * Math.PI);
+            ctx.lineWidth = 5; // Thicker border for bezel
+            ctx.strokeStyle = '#FFD700'; // Gold for the outline
+            ctx.stroke();
+
+
+            ctx.beginPath();
+            ctx.arc(0, 0, 4, 0, 2 * Math.PI); // Center dot, slightly larger
+            ctx.fillStyle = '#333333'; // Dark grey center dot
+            ctx.fill();
+
+            // Draw tick marks (minutes and hours)
+            for (let i = 0; i < 60; i++) {
+                let ang = i * Math.PI / 30;
+                ctx.rotate(ang);
+                ctx.beginPath();
+                if (i % 5 === 0) { // Hour marks
+                    ctx.moveTo(0, -radius * 0.9);
+                    ctx.lineTo(0, -radius * 0.8);
+                    ctx.lineWidth = 3; // Thicker hour marks
+                } else { // Minute marks
+                    ctx.moveTo(0, -radius * 0.88);
+                    ctx.lineTo(0, -radius * 0.85);
+                    ctx.lineWidth = 1;
+                }
+                ctx.strokeStyle = '#000080'; // Navy blue for the tick marks
+                ctx.stroke();
+                ctx.rotate(-ang);
+            }
+
+
+            const now = new Date();
+            let hour = now.getHours();
+            let minute = now.getMinutes();
+            let second = now.getSeconds();
+
+            // Hour hand
+            hour = hour % 12;
+            hour = (hour * Math.PI / 6) + (minute * Math.PI / (6 * 60)) + (second * Math.PI / (360 * 60));
+            drawHand(ctx, hour, radius * 0.5, radius * 0.08, '#333333'); // Dark grey, slightly thicker
+
+            // Minute hand
+            minute = (minute * Math.PI / 30) + (second * Math.PI / (30 * 60));
+            drawHand(ctx, minute, radius * 0.8, radius * 0.08, '#333333'); // Dark grey, slightly thicker
+
+            // Second hand
+            second = (second * Math.PI / 30);
+            drawHand(ctx, second, radius * 0.9, radius * 0.03, '#DC143C'); // Crimson, slightly thicker
+            
+            // Update digital IST time
+            const istOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' };
+            digitalISTTimeElement.textContent = now.toLocaleTimeString('en-US', istOptions);
+
+            currentCityClockInterval = requestAnimationFrame(drawClock); // Loop for smooth animation
+        }
+
+        function drawHand(ctx, pos, length, width, color) {
+            ctx.beginPath();
+            ctx.lineWidth = width;
+            ctx.lineCap = "round";
+            ctx.strokeStyle = color;
+            ctx.moveTo(0, 0);
+            ctx.rotate(pos);
+            ctx.lineTo(0, -length);
+            ctx.stroke();
+            ctx.rotate(-pos);
+        }
+
+        function startCurrentCityAnalogClock() {
+            if (currentCityClockInterval) {
+                cancelAnimationFrame(currentCityClockInterval); // Use cancelAnimationFrame for requestAnimationFrame
+            }
+            drawClock(); // Start the animation loop
+        }
+
+        function stopCurrentCityAnalogClock() {
+            if (currentCityClockInterval) {
+                cancelAnimationFrame(currentCityClockInterval);
+                currentCityClockInterval = null;
+            }
+        }
+
+
+        // --- Calendar Functions ---
+        const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const monthNames = ["January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"
+        ];
+
+        function renderMonthlyCalendar() {
+            monthlyCalendarGrid.innerHTML = '';
+            currentMonthYearElement.textContent = `${monthNames[currentCalendarDate.getMonth()]} ${currentCalendarDate.getFullYear()}`;
+
+            // Add day names
+            dayNames.forEach(day => {
+                const dayNameDiv = document.createElement('div');
+                dayNameDiv.classList.add('calendar-day-name');
+                dayNameDiv.textContent = day;
+                monthlyCalendarGrid.appendChild(dayNameDiv);
+            });
+
+            const firstDayOfMonth = new Date(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth(), 1);
+            const daysInMonth = new Date(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth() + 1, 0).getDate();
+            const today = new Date(); // Get today's date for highlighting
+
+            // Add empty cells for days before the 1st of the month
+            for (let i = 0; i < firstDayOfMonth.getDay(); i++) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.classList.add('calendar-date', 'empty');
+                monthlyCalendarGrid.appendChild(emptyDiv);
+            }
+
+            // Add days of the month
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateDiv = document.createElement('div');
+                dateDiv.classList.add('calendar-date');
+                dateDiv.textContent = day;
+
+                // Highlight current day
+                if (currentCalendarDate.getFullYear() === today.getFullYear() &&
+                    currentCalendarDate.getMonth() === today.getMonth() &&
+                    day === today.getDate()) {
+                    dateDiv.classList.add('current-day');
+                }
+                monthlyCalendarGrid.appendChild(dateDiv);
+            }
+            updateReportRanTime(); // Update timestamp after calendar is rendered
+        }
+
+        function renderYearlyCalendar() {
+            yearlyCalendarGrid.innerHTML = '';
+            currentYearElement.textContent = currentCalendarYear;
+            const today = new Date();
+
+            for (let month = 0; month < 12; month++) {
+                const monthDiv = document.createElement('div');
+                monthDiv.classList.add('year-calendar-month');
+
+                const monthTitle = document.createElement('h4');
+                monthTitle.textContent = monthNames[month];
+                monthDiv.appendChild(monthTitle);
+
+                const monthGrid = document.createElement('div');
+                monthGrid.classList.add('calendar-grid');
+
+                // Add day names for each month
+                dayNames.forEach(day => {
+                    const dayNameDiv = document.createElement('div');
+                    dayNameDiv.classList.add('calendar-day-name');
+                    dayNameDiv.textContent = day.charAt(0); // Use first letter for yearly view
+                    monthGrid.appendChild(dayNameDiv);
+                });
+
+                const firstDayOfMonth = new Date(currentCalendarYear, month, 1);
+                const daysInMonth = new Date(currentCalendarYear, month + 1, 0).getDate();
+
+                // Add empty cells
+                for (let i = 0; i < firstDayOfMonth.getDay(); i++) {
+                    const emptyDiv = document.createElement('div');
+                    emptyDiv.classList.add('calendar-date', 'empty');
+                    monthGrid.appendChild(emptyDiv);
+                }
+
+                // Add days
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const dateDiv = document.createElement('div');
+                    dateDiv.classList.add('calendar-date');
+                    dateDiv.textContent = day;
+                    // Highlight current day if it's the current year and month
+                    if (currentCalendarYear === today.getFullYear() &&
+                        month === today.getMonth() &&
+                        day === today.getDate()) {
+                        dateDiv.classList.add('current-day');
+                    }
+                    monthGrid.appendChild(dateDiv);
+                }
+                monthDiv.appendChild(monthGrid);
+                yearlyCalendarGrid.appendChild(monthDiv);
+            }
+            updateReportRanTime(); // Update timestamp after calendar is rendered
+        }
+
+        // Calendar Event Listeners
+        prevMonthBtn.addEventListener('click', () => {
+            currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
+            renderMonthlyCalendar();
+        });
+
+        nextMonthBtn.addEventListener('click', () => {
+            currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1);
+            renderMonthlyCalendar();
+        });
+
+        prevYearBtn.addEventListener('click', () => {
+            currentCalendarYear--;
+            renderYearlyCalendar();
+        });
+
+        nextYearBtn.addEventListener('click', () => {
+            currentCalendarYear++;
+            renderYearlyCalendar();
+        });
+
+
+        // --- Calculator Functions ---
+
+        // Add Days to Date Calculator
+        function addDaysToDate() {
+            const baseDateInput = document.getElementById('baseDate');
+            const daysToAddInput = document.getElementById('daysToAdd');
+            const resultDiv = document.getElementById('addDaysResult');
+
+            const baseDate = new Date(baseDateInput.value);
+            const daysToAdd = parseInt(daysToAddInput.value);
+
+            if (isNaN(baseDate.getTime())) {
+                resultDiv.textContent = "Please select a valid base date.";
+                resultDiv.classList.remove('hidden');
+                resultDiv.style.color = '#ef4444'; /* red-500 */
+                resultDiv.style.backgroundColor = '#fef2f2'; /* red-50 */
+                resultDiv.style.borderColor = '#fca5a5'; /* red-200 */
+                updateReportRanTime(); // Update timestamp on error
+                return;
+            }
+
+            if (isNaN(daysToAdd)) {
+                resultDiv.textContent = "Please enter a valid number for days to add.";
+                resultDiv.classList.remove('hidden');
+                resultDiv.style.color = '#ef4444'; /* red-500 */
+                resultDiv.style.backgroundColor = '#fef2f2'; /* red-50 */
+                resultDiv.style.borderColor = '#fca5a5'; /* red-200 */
+                updateReportRanTime(); // Update timestamp on error
+                return;
+            }
+
+            const newDate = new Date(baseDate);
+            newDate.setDate(baseDate.getDate() + daysToAdd);
+
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            resultDiv.textContent = `New Date: ${newDate.toLocaleDateString('en-US', options)}`;
+            resultDiv.classList.remove('hidden');
+            resultDiv.style.color = '#10b981'; /* green-500 */
+            resultDiv.style.backgroundColor = '#ecfdf5'; /* green-50 */
+            resultDiv.style.borderColor = '#a7f3d0'; /* green-200 */
+            updateReportRanTime(); // Update timestamp on success
+        }
+
+        // Date Duration Calculator
+        function calculateDateDuration() {
+            const startDate = new Date(document.getElementById('startDate').value);
+            const endDate = new Date(document.getElementById('endDate').value);
+            const resultDiv = document.getElementById('dateDurationResult');
+
+            if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+                resultDiv.textContent = "Please select both start and end dates.";
+                resultDiv.classList.remove('hidden');
+                resultDiv.style.color = '#ef4444'; /* red-500 */
+                resultDiv.style.backgroundColor = '#fef2f2'; /* red-50 */
+                resultDiv.style.borderColor = '#fca5a5'; /* red-200 */
+                updateReportRanTime(); // Update timestamp on error
+                return;
+            }
+
+            if (startDate > endDate) {
+                resultDiv.textContent = "Start date cannot be after end date.";
+                resultDiv.classList.remove('hidden');
+                resultDiv.style.color = '#ef4444'; /* red-500 */
+                resultDiv.style.backgroundColor = '#fef2f2'; /* red-50 */
+                resultDiv.style.borderColor = '#fca5a5'; /* red-200 */
+                updateReportRanTime(); // Update timestamp on error
+                return;
+            }
+
+            let years = endDate.getFullYear() - startDate.getFullYear();
+            let months = endDate.getMonth() - startDate.getMonth();
+            let days = endDate.getDate() - startDate.getDate();
+
+            if (days < 0) {
+                months--;
+                days += new Date(endDate.getFullYear(), endDate.getMonth(), 0).getDate(); // Days in previous month
+            }
+            if (months < 0) {
+                years--;
+                months += 12;
+            }
+
+            resultDiv.textContent = `Duration: ${years} years, ${months} months, and ${days} days.`;
+            resultDiv.classList.remove('hidden');
+            resultDiv.style.color = '#10b981'; /* green-500 */
+            resultDiv.style.backgroundColor = '#ecfdf5'; /* green-50 */
+            resultDiv.style.borderColor = '#a7f3d0'; /* green-200 */
+            updateReportRanTime(); // Update timestamp on success
+        }
+
+        // Age Calculator
+        function calculateAge() {
+            const birthDate = new Date(document.getElementById('birthDate').value);
+            const resultDiv = document.getElementById('ageResult');
+
+            if (isNaN(birthDate.getTime())) {
+                resultDiv.textContent = "Please enter your birth date.";
+                resultDiv.classList.remove('hidden');
+                resultDiv.style.color = '#ef4444';
+                resultDiv.style.backgroundColor = '#fef2f2';
+                resultDiv.style.borderColor = '#fca5a5';
+                updateReportRanTime(); // Update timestamp on error
+                return;
+            }
+
+            const today = new Date();
+            let ageYears = today.getFullYear() - birthDate.getFullYear();
+            let ageMonths = today.getMonth() - birthDate.getMonth();
+            let ageDays = today.getDate() - birthDate.getDate();
+
+            if (ageDays < 0) {
+                ageMonths--;
+                ageDays += new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+            }
+            if (ageMonths < 0) {
+                ageYears--;
+                ageMonths += 12;
+            }
+
+            resultDiv.textContent = `Your age is: ${ageYears} years, ${ageMonths} months, and ${ageDays} days.`;
+            resultDiv.classList.remove('hidden');
+            resultDiv.style.color = '#10b981';
+            resultDiv.style.backgroundColor = '#ecfdf5';
+            resultDiv.style.borderColor = '#a7f3d0';
+            updateReportRanTime(); // Update timestamp on success
+        }
+
+        // CM to Inches Converter
+        function convertCmToInches() {
+            const cm = parseFloat(document.getElementById('cmInput').value);
+            const resultDiv = document.getElementById('cmConversionResult');
+
+            if (isNaN(cm)) {
+                resultDiv.textContent = "Please enter a valid number for centimeters.";
+                resultDiv.classList.remove('hidden');
+                resultDiv.style.color = '#ef4444';
+                resultDiv.style.backgroundColor = '#fef2f2';
+                resultDiv.style.borderColor = '#fca5a5';
+                updateReportRanTime(); // Update timestamp on error
+                return;
+            }
+            const inches = cm / 2.54;
+            resultDiv.textContent = `${cm} cm = ${inches.toFixed(2)} inches`;
+            resultDiv.classList.remove('hidden');
+            resultDiv.style.color = '#10b981';
+            resultDiv.style.backgroundColor = '#ecfdf5';
+            resultDiv.style.borderColor = '#a7f3d0';
+            updateReportRanTime(); // Update timestamp on success
+        }
+
+        // CM to Feet Converter
+        function convertCmToFeet() {
+            const cm = parseFloat(document.getElementById('cmInput').value);
+            const resultDiv = document.getElementById('cmConversionResult');
+
+            if (isNaN(cm)) {
+                resultDiv.textContent = "Please enter a valid number for centimeters.";
+                resultDiv.classList.remove('hidden');
+                resultDiv.style.color = '#ef4444';
+                resultDiv.style.backgroundColor = '#fef2f2';
+                resultDiv.style.borderColor = '#fca5a5';
+                updateReportRanTime(); // Update timestamp on error
+                return;
+            }
+            const feet = cm / 30.48; // Corrected to standard conversion for feet
+            resultDiv.textContent = `${cm} cm = ${feet.toFixed(2)} feet`;
+            resultDiv.classList.remove('hidden');
+            resultDiv.style.color = '#10b981';
+            resultDiv.style.backgroundColor = '#ecfdf5';
+            resultDiv.style.borderColor = '#a7f3d0';
+            updateReportRanTime(); // Update timestamp on success
+        }
+
+        // Currency Converter (Real-time using Frankfurter API)
+        async function convertCurrency() {
+            const amount = parseFloat(document.getElementById('currencyAmount').value);
+            const fromCurrency = document.getElementById('fromCurrency').value;
+            const toCurrency = document.getElementById('toCurrency').value;
+            const resultDiv = document.getElementById('currencyResult');
+
+            if (isNaN(amount) || amount <= 0) {
+                resultDiv.textContent = "Please enter a valid amount.";
+                resultDiv.classList.remove('hidden');
+                resultDiv.style.color = '#ef4444';
+                resultDiv.style.backgroundColor = '#fef2f2';
+                resultDiv.style.borderColor = '#fca5a5';
+                updateReportRanTime(); // Update timestamp on error
+                return;
+            }
+
+            resultDiv.textContent = "Fetching rates...";
+            resultDiv.classList.remove('hidden');
+            resultDiv.style.color = '#3b82f6'; /* blue-500 */
+            resultDiv.style.backgroundColor = '#eff6ff'; /* blue-50 */
+            resultDiv.style.borderColor = '#bfdbfe'; /* blue-200 */
+
+
+            try {
+                const apiUrl = `https://api.frankfurter.app/latest?from=${fromCurrency}&to=${toCurrency}`;
+                const response = await fetch(apiUrl);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.rates && data.rates[toCurrency]) {
+                    const rate = data.rates[toCurrency];
+                    const convertedAmount = amount * rate;
+                    resultDiv.textContent = `${amount.toFixed(2)} ${fromCurrency} = ${convertedAmount.toFixed(2)} ${toCurrency}`;
+                    resultDiv.style.color = '#10b981';
+                    resultDiv.style.backgroundColor = '#ecfdf5';
+                    resultDiv.style.borderColor = '#a7f3d0';
+                } else {
+                    resultDiv.textContent = "Conversion rate not available for selected currencies.";
+                    resultDiv.style.color = '#ef4444';
+                    resultDiv.style.backgroundColor = '#fef2f2';
+                    resultDiv.style.borderColor = '#fca5a5';
+                }
+            } catch (error) {
+                console.error("Error fetching currency data:", error);
+                resultDiv.textContent = `Failed to fetch rates: ${error.message}. Please try again.`;
+                resultDiv.style.color = '#ef4444';
+                resultDiv.style.backgroundColor = '#fef2f2';
+                resultDiv.style.borderColor = '#fca5a5';
+            } finally {
+                updateReportRanTime(); // Update timestamp after currency conversion
+            }
+        }
+
+
+        // --- Time Zone Functions ---
+        function updateTimeZoneClock() {
+            const selectedTimeZone = timeZoneSelect.value;
+            const now = new Date();
+            const options = {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true,
+                timeZone: selectedTimeZone
+            };
+            const formattedTime = now.toLocaleTimeString('en-US', options);
+            timeZoneClock.textContent = formattedTime;
+            timeZoneClock.classList.remove('hidden');
+            timeZoneClock.style.color = '#1e40af'; /* Dark blue */
+            timeZoneClock.style.backgroundColor = '#e0f2fe'; /* Light blue */
+            timeZoneClock.style.borderColor = '#bfdbfe'; /* Light blue border */
+            updateReportRanTime(); // Update timestamp after time zone clock updates
+        }
+
+        /**
+         * Converts a date and time from one time zone to another.
+         */
+        function convertTimeZone() {
+            const sourceDateTimeInput = document.getElementById('sourceDateTime');
+            const fromTimeZoneSelect = document.getElementById('fromTimeZone');
+            const toTimeZoneSelect = document.getElementById('toTimeZone');
+            const resultDiv = document.getElementById('timeZoneConversionResult');
+
+            const sourceDateTimeValue = sourceDateTimeInput.value;
+            const fromTimeZone = fromTimeZoneSelect.value;
+            const toTimeZone = toTimeZoneSelect.value;
+
+            if (!sourceDateTimeValue) {
+                resultDiv.textContent = "Please enter a date and time to convert.";
+                resultDiv.classList.remove('hidden');
+                resultDiv.style.color = '#ef4444';
+                resultDiv.style.backgroundColor = '#fef2f2';
+                resultDiv.style.borderColor = '#fca5a5';
+                updateReportRanTime(); // Update timestamp on error
+                return;
+            }
+
+            try {
+                // Parse the input date-time string. new Date() will interpret this in the local timezone.
+                const inputDate = new Date(sourceDateTimeValue);
+
+                // To correctly interpret the input string as being in 'fromTimeZone',
+                // we need to get its components in that timezone and then create a UTC date from them.
+                const optionsForFromTZ = {
+                    year: 'numeric', month: '2-digit', day: '2-digit',
+                    hour: '2-digit', minute: '2-digit', second: '2-digit',
+                    hourCycle: 'h23', // Use 24-hour format for consistent parsing
+                    timeZone: fromTimeZone
+                };
+
+                const formatterFrom = new Intl.DateTimeFormat('en-US', optionsForFromTZ);
+                const partsFrom = formatterFrom.formatToParts(inputDate);
+
+                let year, month, day, hour, minute, second;
+                partsFrom.forEach(p => {
+                    if (p.type === 'year') year = p.value;
+                    if (p.type === 'month') month = p.value;
+                    if (p.type === 'day') day = p.value;
+                    if (p.type === 'hour') hour = p.value;
+                    if (p.type === 'minute') minute = p.value;
+                    if (p.type === 'second') second = p.value;
+                });
+
+                // Construct a new Date object in UTC using these components.
+                // This 'adjustedDateUTC' now represents the exact moment in time
+                // that "sourceDateTimeValue in fromTimeZone" refers to.
+                const adjustedDateUTC = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+
+                // Finally, format this 'adjustedDateUTC' to the 'toTimeZone'.
+                const optionsForToTZ = {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: true,
+                    timeZone: toTimeZone,
+                    timeZoneName: 'short'
+                };
+
+                const convertedTime = adjustedDateUTC.toLocaleString('en-US', optionsForToTZ);
+
+                resultDiv.textContent = `Converted Time: ${convertedTime}`;
+                resultDiv.classList.remove('hidden');
+                resultDiv.style.color = '#10b981';
+                resultDiv.style.backgroundColor = '#ecfdf5';
+                resultDiv.style.borderColor = '#a7f3d0';
+
+            } catch (error) {
+                console.error("Error converting time zone:", error);
+                resultDiv.textContent = `Error: ${error.message}. Please check your input.`;
+                resultDiv.classList.remove('hidden');
+                resultDiv.style.color = '#ef4444';
+                resultDiv.style.backgroundColor = '#fef2f2';
+                resultDiv.style.borderColor = '#fca5a5';
+            } finally {
+                updateReportRanTime(); // Update timestamp after time zone conversion
+            }
+        }
+
+        // --- Tab Switching Logic ---
+        function openTab(tabName, event) {
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabContents.forEach(content => {
+                content.classList.add('hidden');
+            });
+
+            const tabButtons = document.querySelectorAll('.tab-button');
+            tabButtons.forEach(button => {
+                button.classList.remove('active');
+            });
+
+            document.getElementById(tabName).classList.remove('hidden');
+            
+            // Determine which button to activate
+            let buttonToActivate;
+            if (event && event.currentTarget) {
+                // If called by a click event, use event.currentTarget
+                buttonToActivate = event.currentTarget;
+            } else {
+                // If called programmatically (e.g., from window.onload), find the button
+                buttonToActivate = Array.from(tabButtons).find(btn => btn.textContent.toLowerCase().includes(tabName.replace('-', ' ')));
+            }
+
+            if (buttonToActivate) {
+                buttonToActivate.classList.add('active');
+            }
+
+
+            // If switching to weather tab, ensure weather data is loaded/displayed
+            if (tabName === 'weather') {
+                const selectedCityValue = citySelect.value;
+                if (selectedCityValue) {
+                    const [latitude, longitude] = selectedCityValue.split(',').map(Number);
+                    const selectedCityName = citySelect.options[citySelect.selectedIndex].textContent;
+                    updateWeather(selectedCityName, latitude, longitude);
+                }
+                // Stop other intervals when switching to weather tab
+                if (timeZoneInterval) {
+                    clearInterval(timeZoneInterval);
+                }
+            } else if (tabName === 'calendar') {
+                // Initialize calendars when the calendar tab is opened
+                currentCalendarDate = new Date(); // Reset to current month
+                currentCalendarYear = new Date().getFullYear(); // Reset to current year
+                renderMonthlyCalendar();
+                renderYearlyCalendar();
+                // Stop other intervals when switching to calendar tab
+                if (timeZoneInterval) {
+                    clearInterval(timeZoneInterval);
+                }
+                stopCurrentCityAnalogClock(); // Stop current city analog clock
+            } else if (tabName === 'time-zone') {
+                // Start time zone clock when time zone tab is opened
+                updateTimeZoneClock(); // Initial display
+                // Clear any existing interval before setting a new one
+                if (timeZoneInterval) {
+                    clearInterval(timeZoneInterval);
+                }
+                timeZoneInterval = setInterval(updateTimeZoneClock, 1000); // Update every second
+                stopCurrentCityAnalogClock(); // Stop current city analog clock
+
+                // Set default date for Time Zone Converter to current date/time
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+                document.getElementById('sourceDateTime').value = `${year}-${month}-${day}T${hours}:${minutes}`;
+
+            } else {
+                // For other tabs (like calculators), clear all running intervals
+                if (timeZoneInterval) {
+                    clearInterval(timeZoneInterval);
+                }
+                stopCurrentCityAnalogClock(); // Stop current city analog clock
+            }
+            updateReportRanTime(); // Update timestamp when tab is switched
+        }
+
+        // Helper function to update the report ran time
+        function updateReportRanTime() {
+            const now = new Date();
+            const options = {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            };
+            const formattedTime = now.toLocaleDateString('en-US', options);
+            reportRanTimeElement.textContent = `Last Updated: ${formattedTime}`;
+        }
+
+
+        // Populate the dropdown with Indian cities
+        indianCities.forEach(city => {
+            const option = document.createElement('option');
+            option.value = `${city.latitude},${city.longitude}`;
+            option.textContent = city.name;
+            citySelect.appendChild(option);
+        });
+
+        // Event listener for dropdown change
+        citySelect.addEventListener('change', (event) => {
+            const [latitude, longitude] = event.target.value.split(',').map(Number);
+            const selectedCityName = event.target.options[event.target.selectedIndex].textContent;
+            updateWeather(selectedCityName, latitude, longitude);
+        });
+
+        // Event listener for time zone dropdown change
+        timeZoneSelect.addEventListener('change', updateTimeZoneClock);
+
+
+        // Initial load: display weather for the first city in the list and activate weather tab
+        window.onload = () => {
+            if (indianCities.length > 0) {
+                const defaultCity = indianCities[0];
+                citySelect.value = `${defaultCity.latitude},${defaultCity.longitude}`; // Set dropdown value
+                updateWeather(defaultCity.name, defaultCity.latitude, defaultCity.longitude);
+            } else {
+                loadingMessage.textContent = "No cities available to display weather.";
+                loadingMessage.classList.remove('hidden');
+            }
+            // Set default date for "Add Days to Date" calculator to current date
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0'); // Months are 0-indexed
+            const day = String(today.getDate()).padStart(2, '0');
+            document.getElementById('baseDate').value = `${year}-${month}-${day}`;
+
+            // Activate the weather tab by default, passing null for event as it's not a direct click
+            openTab('weather', null); 
+        };
+    </script>
+</body>
+</html>
